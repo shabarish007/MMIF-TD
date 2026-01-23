@@ -1,0 +1,34 @@
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Model checkpoints (large files)
+models/*.pt
+models/*.pth
+*.pt
+*.pth
+
+# Output directories
+output/
+progress/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Input data (exclude to keep repo size small)
+input/
