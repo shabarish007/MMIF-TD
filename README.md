@@ -1,6 +1,6 @@
-# CT-MRI Medical Image Fusion using Guided Diffusion
+# MMIF-DDFM: Multi-Modality Image Fusion using Denoising Diffusion
 
-A deep learning-based medical image fusion application that combines CT and MRI scans using a **Denoising Diffusion Probabilistic Model (DDPM)** with guided sampling. This project provides a Streamlit web interface for fusing multi-modality brain images.
+A deep learning-based medical image fusion application that combines CT and MRI scans using **DDFM (Denoising Diffusion for Multi-modality Fusion)**. This project provides a Streamlit web interface for fusing multi-modality brain images with state-of-the-art diffusion-based fusion.
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-1.8+-red.svg)
@@ -8,50 +8,59 @@ A deep learning-based medical image fusion application that combines CT and MRI 
 
 ## Overview
 
-Medical image fusion combines complementary information from different imaging modalities (CT and MRI) into a single, more informative image. This project implements:
+Medical image fusion combines complementary information from different imaging modalities (CT and MRI) into a single, more informative image. This project implements the **DDFM** approach:
 
-- **Guided Diffusion Model**: Uses a pre-trained 256x256 unconditional diffusion model with guidance to fuse CT and MRI images
+- **DDFM (Denoising Diffusion for Multi-modality Fusion)**: A novel fusion method that leverages the generative power of denoising diffusion probabilistic models
+- **Guided Sampling**: Uses source images (CT and MRI) as guidance during the reverse diffusion process
 - **Multi-Modality Support**: Supports CT + FLAIR MRI and CT + T1GD MRI fusion
-- **Interactive Web Interface**: Streamlit-based UI for easy patient selection and visualization
+- **Interactive Web Interface**: Streamlit-based UI for patient selection and visualization
 
-## Architecture
+## How DDFM Works
+
+DDFM uses a pre-trained diffusion model and guides the denoising process using information from both source modalities:
 
 ```
 ┌─────────────┐     ┌─────────────┐
 │   CT Scan   │     │  MRI Scan   │
+│     (I)     │     │     (V)     │
 └──────┬──────┘     └──────┬──────┘
        │                   │
-       ▼                   ▼
+       └────────┬──────────┘
+                │
+                ▼
 ┌──────────────────────────────────┐
-│     Preprocessing (Grayscale)    │
+│        DDFM Fusion Process       │
+│  ┌────────────────────────────┐  │
+│  │  1. Start with noise x_T   │  │
+│  │  2. Iterative denoising    │  │
+│  │  3. Guided by I and V      │  │
+│  │  4. λ controls blending    │  │
+│  │  5. ρ controls guidance    │  │
+│  └────────────────────────────┘  │
 └──────────────┬───────────────────┘
                │
                ▼
 ┌──────────────────────────────────┐
-│   Guided Diffusion Sampling     │
-│   (DDPM with λ and ρ guidance)  │
-└──────────────┬───────────────────┘
-               │
-               ▼
-┌──────────────────────────────────┐
-│        Fused Output Image        │
+│     Fused Output Image (F)       │
+│   Contains info from CT + MRI   │
 └──────────────────────────────────┘
 ```
 
-## Features
+## Key Features
 
+- **DDFM Fusion Algorithm**: State-of-the-art diffusion-based image fusion
 - **Patient-wise Processing**: Select individual patients and brain slices
-- **Adjustable Parameters**: 
-  - λ (Lambda): Controls blending weight between modalities
-  - ρ (Rho): Controls diffusion guidance strength
-- **GPU Acceleration**: Optimized for CUDA-enabled GPUs
-- **Real-time Preview**: View CT and MRI inputs before fusion
+- **Tunable Parameters**: 
+  - **λ (Lambda)**: Controls blending weight between CT and MRI (0.0-1.0)
+  - **ρ (Rho)**: Controls diffusion guidance strength (0.0001-0.01)
+- **GPU Acceleration**: Optimized for CUDA-enabled GPUs with mixed precision
+- **Real-time Preview**: View source images before fusion
 
 ## Installation
 
 ### Prerequisites
 - Python 3.8+
-- CUDA-capable GPU (recommended)
+- CUDA-capable GPU (recommended, RTX 3050 or better)
 
 ### Setup
 
@@ -65,20 +74,22 @@ python -m venv .venv
 .venv\Scripts\activate  # Windows
 # source .venv/bin/activate  # Linux/Mac
 
-# Install dependencies
+# Install PyTorch with CUDA
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install streamlit opencv-python numpy pillow pyyaml scikit-image scipy matplotlib tqdm
+
+# Install other dependencies
+pip install streamlit opencv-python numpy pillow pyyaml scikit-image scipy matplotlib tqdm lpips blobfile
 ```
 
 ### Download Pre-trained Model
 
-Download the pre-trained diffusion model checkpoint:
+Download the pre-trained diffusion model:
 - **256x256_diffusion_uncond.pt** (~2GB)
-- Place it in the `models/` directory
+- Place in the `models/` directory
 
 ## Dataset Structure
 
-Organize your CT-MRI dataset as follows:
+Organize CT-MRI dataset as follows:
 
 ```
 input/
@@ -90,22 +101,26 @@ input/
             │   │   ├── slice_0001.png
             │   │   └── ...
             │   ├── 001_FLAIR/
-            │   │   └── ...
             │   └── 001_T1GD/
-            │       └── ...
-            ├── 002/
             └── ...
 ```
 
 ## Usage
 
-### Web Interface (Streamlit)
+### Web Interface (Recommended)
 
 ```bash
 streamlit run app.py
 ```
 
-Then open http://localhost:8501 in your browser.
+Open http://localhost:8501 in your browser.
+
+**Steps:**
+1. Select a patient from the dropdown
+2. Choose MRI modality (FLAIR or T1GD)
+3. Pick a brain slice using the slider
+4. Adjust λ and ρ parameters (optional)
+5. Click "Run Fusion"
 
 ### Command Line
 
@@ -113,12 +128,15 @@ Then open http://localhost:8501 in your browser.
 python sample.py --gpu 0 --save_dir ./output
 ```
 
-## Parameters
+## DDFM Parameters
 
-| Parameter | Description | Default | Range |
-|-----------|-------------|---------|-------|
-| λ (Lambda) | Blending weight between CT and MRI | 0.5 | 0.0 - 1.0 |
-| ρ (Rho) | Diffusion guidance strength | 0.001 | 0.0001 - 0.01 |
+| Parameter | Symbol | Description | Default | Range |
+|-----------|--------|-------------|---------|-------|
+| Lambda | λ | Blending weight between modalities | 0.5 | 0.0 - 1.0 |
+| Rho | ρ | Guidance strength in diffusion | 0.001 | 0.0001 - 0.01 |
+
+- **Higher λ**: More influence from infrared/CT modality
+- **Higher ρ**: Stronger guidance, more detail preservation
 
 ## Project Structure
 
@@ -126,35 +144,58 @@ python sample.py --gpu 0 --save_dir ./output
 ├── app.py                 # Streamlit web interface
 ├── sample.py              # Command-line fusion script
 ├── configs/
-│   ├── model_config_imagenet.yaml
-│   └── diffusion_config.yaml
+│   ├── model_config_imagenet.yaml    # U-Net architecture config
+│   └── diffusion_config.yaml         # DDFM sampling config
 ├── guided_diffusion/
-│   ├── unet.py            # U-Net architecture
-│   ├── gaussian_diffusion.py
+│   ├── unet.py            # U-Net backbone
+│   ├── gaussian_diffusion.py         # DDFM core algorithm
 │   └── ...
-├── util/
-│   └── ...
+├── util/                  # Utility functions
 ├── models/                # Pre-trained checkpoints
 ├── input/                 # Dataset directory
 └── output/                # Fusion results
 ```
 
-## Results
+## Technical Details
 
-The fusion model combines structural information from CT (bone, calcifications) with soft tissue contrast from MRI, producing images that contain complementary diagnostic information.
+### DDFM Algorithm
+
+The fusion is performed during the reverse diffusion process:
+
+1. **Forward Process**: Both source images I (CT) and V (MRI) are available
+2. **Reverse Process**: Starting from noise x_T, iteratively denoise
+3. **Guidance**: At each step, the gradient is guided by both sources
+4. **Output**: Final denoised image contains fused information
+
+### Loss Function
+
+The guidance combines reconstruction losses from both modalities:
+```
+L_total = λ * L(x, I) + (1-λ) * L(x, V)
+```
 
 ## Technologies Used
 
 - **PyTorch**: Deep learning framework
-- **Streamlit**: Web application interface
+- **DDFM**: Denoising Diffusion for Multi-modality Fusion
+- **Streamlit**: Interactive web interface
 - **OpenCV**: Image processing
-- **NumPy/SciPy**: Numerical computations
+- **CUDA**: GPU acceleration
+
+## Results
+
+The DDFM fusion model combines:
+- **CT**: Bone structure, calcifications, spatial accuracy
+- **MRI**: Soft tissue contrast, tumor visualization, detailed anatomy
+
+→ **Fused Output**: Single image with complementary diagnostic information
 
 ## License
 
 This project is for educational and research purposes.
 
-## Acknowledgments
+## References
 
-- Diffusion model architecture based on OpenAI's guided-diffusion
-- Dataset: CT-MRI brain imaging data
+- Denoising Diffusion Probabilistic Models (DDPM)
+- Multi-Modality Image Fusion techniques
+- Medical image processing methodologies
