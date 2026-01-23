@@ -1,111 +1,160 @@
-# DDFM (ICCV 2023 Oral)
+# CT-MRI Medical Image Fusion using Guided Diffusion
 
-Codes for ***DDFM: Denoising Diffusion Model for Multi-Modality Image Fusion. (ICCV 2023 Oral)***
+A deep learning-based medical image fusion application that combines CT and MRI scans using a **Denoising Diffusion Probabilistic Model (DDPM)** with guided sampling. This project provides a Streamlit web interface for fusing multi-modality brain images.
 
-[Zixiang Zhao](https://zhaozixiang1228.github.io/), [Haowen Bai](), [Yuanzhi Zhu](https://yuanzhi-zhu.github.io/about/), [Jiangshe Zhang](http://gr.xjtu.edu.cn/web/jszhang), [Shuang Xu](https://shuangxu96.github.io/), [Yulun Zhang](https://yulunzhang.com/), [Kai Zhang](https://cszn.github.io/), [Deyu Meng](https://gr.xjtu.edu.cn/en/web/dymeng), [Radu Timofte](https://www.informatik.uni-wuerzburg.de/computervision/home/) and [Luc Van Gool](https://vision.ee.ethz.ch/people-details.OTAyMzM=.TGlzdC8zMjQ4LC0xOTcxNDY1MTc4.html).
+![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
+![PyTorch](https://img.shields.io/badge/PyTorch-1.8+-red.svg)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.0+-green.svg)
 
--[*[Paper]*](https://openaccess.thecvf.com/content/ICCV2023/html/Zhao_DDFM_Denoising_Diffusion_Model_for_Multi-Modality_Image_Fusion_ICCV_2023_paper.html)   
--[*[ArXiv]*](https://arxiv.org/abs/2303.06840)   
--[*[Supplementary Materials]*](https://openaccess.thecvf.com/content/ICCV2023/supplemental/Zhao_DDFM_Denoising_Diffusion_ICCV_2023_supplemental.pdf)   
+## Overview
 
-## Update
+Medical image fusion combines complementary information from different imaging modalities (CT and MRI) into a single, more informative image. This project implements:
 
-- [2023-9] Codes and config files are public available.
+- **Guided Diffusion Model**: Uses a pre-trained 256x256 unconditional diffusion model with guidance to fuse CT and MRI images
+- **Multi-Modality Support**: Supports CT + FLAIR MRI and CT + T1GD MRI fusion
+- **Interactive Web Interface**: Streamlit-based UI for easy patient selection and visualization
 
-## Citation
-
-```
-@InProceedings{Zhao_2023_ICCV,
-    author    = {Zhao, Zixiang and Bai, Haowen and Zhu, Yuanzhi and Zhang, Jiangshe and Xu, Shuang and Zhang, Yulun and Zhang, Kai and Meng, Deyu and Timofte, Radu and Van Gool, Luc},
-    title     = {DDFM: Denoising Diffusion Model for Multi-Modality Image Fusion},
-    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
-    month     = {October},
-    year      = {2023},
-    pages     = {8082-8093}
-}
-```
-
-## Abstract
-
-Multi-modality image fusion aims to combine different modalities to produce fused images that retain the complementary features of each modality, such as functional highlights and texture details. To leverage strong generative priors and address challenges such as unstable training and lack of interpretability for GAN-based generative methods, we propose a novel fusion algorithm based on the denoising diffusion probabilistic model (DDPM). The fusion task is formulated as a conditional generation problem under the DDPM sampling framework, which is further divided into an unconditional generation subproblem and a maximum likelihood subproblem. The latter is modeled in a hierarchical Bayesian manner with latent variables and inferred by the expectation-maximization (EM) algorithm. By integrating the inference solution into the diffusion sampling iteration, our method can generate high-quality fused images with natural image generative priors and cross-modality information from source images. Note that all we required is an unconditional pre-trained generative model, and no fine-tuning is needed. Our extensive experiments indicate that our approach yields promising fusion results in infrared-visible image fusion and medical image fusion.
-
-### 🌐 Usage
-
-### ⚙ 1. Virtual Environment
+## Architecture
 
 ```
-# create virtual environment
-conda create -n DDFM python=3.8.10
-conda activate DDFM
-# select pytorch version yourself
-# install DDFM requirements
-pip install -r requirements.txt
+┌─────────────┐     ┌─────────────┐
+│   CT Scan   │     │  MRI Scan   │
+└──────┬──────┘     └──────┬──────┘
+       │                   │
+       ▼                   ▼
+┌──────────────────────────────────┐
+│     Preprocessing (Grayscale)    │
+└──────────────┬───────────────────┘
+               │
+               ▼
+┌──────────────────────────────────┐
+│   Guided Diffusion Sampling     │
+│   (DDPM with λ and ρ guidance)  │
+└──────────────┬───────────────────┘
+               │
+               ▼
+┌──────────────────────────────────┐
+│        Fused Output Image        │
+└──────────────────────────────────┘
 ```
 
-### 📃 2. Pre-trained Checkpoint Preparation
+## Features
 
-From [the link](https://github.com/openai/guided-diffusion), download the checkpoint "256x256_diffusion_uncond.pt" and paste it to ``'./models/'``.
+- **Patient-wise Processing**: Select individual patients and brain slices
+- **Adjustable Parameters**: 
+  - λ (Lambda): Controls blending weight between modalities
+  - ρ (Rho): Controls diffusion guidance strength
+- **GPU Acceleration**: Optimized for CUDA-enabled GPUs
+- **Real-time Preview**: View CT and MRI inputs before fusion
 
-### 🏊 3. Data Preparation
+## Installation
 
-Download the Infrared-Visible Fusion (IVF) and Medical Image Fusion (MIF) dataset and place the paired images in the folder ``'./input/'``.
+### Prerequisites
+- Python 3.8+
+- CUDA-capable GPU (recommended)
 
-### 🏄 4. Inference (Sampling)
+### Setup
 
-If you want to infer with our DDFM and obtain the fusion results in our paper, please run
+```bash
+# Clone the repository
+git clone https://github.com/Pritam2k4/major-project_1.git
+cd major-project_1
+
+# Create virtual environment
+python -m venv .venv
+.venv\Scripts\activate  # Windows
+# source .venv/bin/activate  # Linux/Mac
+
+# Install dependencies
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+pip install streamlit opencv-python numpy pillow pyyaml scikit-image scipy matplotlib tqdm
+```
+
+### Download Pre-trained Model
+
+Download the pre-trained diffusion model checkpoint:
+- **256x256_diffusion_uncond.pt** (~2GB)
+- Place it in the `models/` directory
+
+## Dataset Structure
+
+Organize your CT-MRI dataset as follows:
 
 ```
-python sample.py
+input/
+└── png_data/
+    └── png_data/
+        └── output2/
+            ├── 001/
+            │   ├── 001_CT/
+            │   │   ├── slice_0001.png
+            │   │   └── ...
+            │   ├── 001_FLAIR/
+            │   │   └── ...
+            │   └── 001_T1GD/
+            │       └── ...
+            ├── 002/
+            └── ...
 ```
 
-Then, the fused results will be saved in the ``'./output/recon/'`` folder.
+## Usage
 
-Additionally,
+### Web Interface (Streamlit)
 
-- **[Random seed]:** For the randomly generated seed settings, we adopt the settings [seed = 3407](https://arxiv.org/abs/2109.08203) 😆😆😆(purely for fun, you can change it arbitrarily to obtain different sampling results).
-- **[Sampling speed]:** Regarding the sampling speed, we use ``timestep_respacing: 100`` in the ``configs`` file (with a maximum setting of 1000). A larger ``timestep_respacing`` will result in better generation outcomes, but will take more time to sample.
-- **[Step-by-step sampling results]:** If you want to save the sampling results of each step, please set ``record=True`` in ``sample.py``. The step-by-step sampling results will be saved in the ``'./output/progress/'`` folder.
+```bash
+streamlit run app.py
+```
 
-## 🙌 DDFM
+Then open http://localhost:8501 in your browser.
 
-### Illustration of our DDFM model.
+### Command Line
 
-<img src="image//Workflow1.png" width="60%" align=center />
+```bash
+python sample.py --gpu 0 --save_dir ./output
+```
 
-### Detail of DDFM.
+## Parameters
 
-<img src="image//Workflow2.png" width="60%" align=center />
+| Parameter | Description | Default | Range |
+|-----------|-------------|---------|-------|
+| λ (Lambda) | Blending weight between CT and MRI | 0.5 | 0.0 - 1.0 |
+| ρ (Rho) | Diffusion guidance strength | 0.001 | 0.0001 - 0.01 |
 
-<img src="image//Algorithm1.png" width="60%" align=center />
+## Project Structure
 
-### Qualitative fusion results.
+```
+├── app.py                 # Streamlit web interface
+├── sample.py              # Command-line fusion script
+├── configs/
+│   ├── model_config_imagenet.yaml
+│   └── diffusion_config.yaml
+├── guided_diffusion/
+│   ├── unet.py            # U-Net architecture
+│   ├── gaussian_diffusion.py
+│   └── ...
+├── util/
+│   └── ...
+├── models/                # Pre-trained checkpoints
+├── input/                 # Dataset directory
+└── output/                # Fusion results
+```
 
-<img src="image//IVF1.png" width="100%" align=center />
+## Results
 
-<img src="image//IVF2.png" width="100%" align=center />
+The fusion model combines structural information from CT (bone, calcifications) with soft tissue contrast from MRI, producing images that contain complementary diagnostic information.
 
-<img src="image//MIF.png" width="60%" align=center />
+## Technologies Used
 
-### Quantitative fusion results.
+- **PyTorch**: Deep learning framework
+- **Streamlit**: Web application interface
+- **OpenCV**: Image processing
+- **NumPy/SciPy**: Numerical computations
 
-Infrared-Visible Image Fusion
+## License
 
-<img src="image//Quantitative_IVF.png" width="100%" align=center />
+This project is for educational and research purposes.
 
-Medical Image Fusion
+## Acknowledgments
 
-<img src="image//Quantitative_MIF.png" width="60%" align=center />
-
-## ⭐ Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Zhaozixiang1228/MMIF-DDFM&type=Date)](https://star-history.com/#Zhaozixiang1228/MMIF-DDFM&Date)
-
-## 📖 Related Work
-- Zixiang Zhao, Lilun Deng, Haowen Bai, Yukun Cui, Zhipeng Zhang, Yulun Zhang, Haotong Qin, Dongdong Chen, Jiangshe Zhang, Peng Wang, Luc Van Gool. *Image Fusion via Vision-Language Model.* **ICML 2024**. https://arxiv.org/abs/2402.02235.
-- Zixiang Zhao, Haowen Bai, Jiangshe Zhang, Yulun Zhang, Kai Zhang, Shuang Xu, Dongdong Chen, Radu Timofte, Luc Van Gool. *Equivariant Multi-Modality Image Fusion.* **CVPR 2024**. https://arxiv.org/abs/2305.11443
-- Zixiang Zhao, Haowen Bai, Jiangshe Zhang, Yulun Zhang, Shuang Xu, Zudi Lin, Radu Timofte, Luc Van Gool.
-  *CDDFuse: Correlation-Driven Dual-Branch Feature Decomposition for Multi-Modality Image Fusion.* **CVPR 2023**. https://arxiv.org/abs/2211.14461
-- Zixiang Zhao, Shuang Xu, Chunxia Zhang, Junmin Liu, Jiangshe Zhang and Pengfei Li. *DIDFuse: Deep Image Decomposition for Infrared and Visible Image Fusion.* **IJCAI 2020**. https://www.ijcai.org/Proceedings/2020/135.
-- Zixiang Zhao, Shuang Xu, Jiangshe Zhang, Chengyang Liang, Chunxia Zhang and Junmin Liu. *Efficient and Model-Based Infrared and Visible Image Fusion via Algorithm Unrolling.* **IEEE Transactions on Circuits and Systems for Video Technology 2021**. https://ieeexplore.ieee.org/document/9416456.
-- Zixiang Zhao, Jiangshe Zhang, Haowen Bai, Yicheng Wang, Yukun Cui, Lilun Deng, Kai Sun, Chunxia Zhang, Junmin Liu, Shuang Xu. *Deep Convolutional Sparse Coding Networks for Interpretable Image Fusion.* **CVPR Workshop 2023**. https://robustart.github.io/long_paper/26.pdf.
-- Zixiang Zhao, Shuang Xu, Chunxia Zhang, Junmin Liu, Jiangshe Zhang. *Bayesian fusion for infrared and visible images.* **Signal Processing**. https://doi.org/10.1016/j.sigpro.2020.107734.
+- Diffusion model architecture based on OpenAI's guided-diffusion
+- Dataset: CT-MRI brain imaging data
