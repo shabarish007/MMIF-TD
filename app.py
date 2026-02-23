@@ -178,7 +178,7 @@ with st.sidebar:
     st.divider()
     
     st.header("🎛️ Fusion Parameters")
-    lamb = st.slider("Lambda (λ)", 0.0, 1.0, 0.5, 0.1, help="Controls blending weight between modalities")
+    lamb = st.slider("Lambda (λ)", 0.0, 0.1, 0.5, 1.0, help="Controls blending weight between modalities")
     rho = st.slider("Rho (ρ)", 0.0001, 0.01, 0.001, 0.0001, format="%.4f", help="Controls diffusion guidance strength")
 
 # Main content
@@ -260,7 +260,7 @@ else:
                         else:
                             fused = sample_fn(x_start=x_start, record=False, I=ct_tensor, V=mri_tensor, save_root=None, img_index="fusion", lamb=lamb, rho=rho)
                     
-                    progress.progress(80, "Postprocessing output...")
+                    progress.progress(80, "Postprocessing ouetput...")
                     fused_img = postprocess_output(fused)
                     
                     # Save fused image
